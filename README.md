@@ -12,7 +12,7 @@ Projeto acadêmico de desenvolvimento de um compilador completo para a linguagem
 | Integrante | RA / Matrícula | Função na Equipe |
 | :--- | :--- | :--- |
 | **Ana Priscilla Silva Oliveira** | 1272411739 | Material de Apresentação em Sala |
-| **Bianca de Oliveira Meneses** | 1272319042 | Desenvolvimento do Compilador |
+| **Bianca de Oliveira Meneses** | 1272319042 | Desenvolvimento do Compilador e Relatório Técnico |
 | **Felipe Silva Araújo** | 12723118629 | Apresentação em Sala |
 | **Márcio Lima Ribeiro** | 1272322001 | Apresentação em Sala |
 
