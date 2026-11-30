@@ -1,20 +1,24 @@
-import sys
+# ==================================================
+# MÓDULO 1: ANALISADOR LÉXICO (LEXER)
+# ==================================================
 
 # Categorias de Tokens
 TOKEN_KEYWORD = "PALAVRA_RESERVADA"
 TOKEN_ID      = "IDENTIFICADOR"
 TOKEN_INT     = "LITERAL_INTEIRO"
 TOKEN_BOOL    = "LITERAL_BOOLEANO"
+TOKEN_STRING  = "LITERAL_CADEIA"
 TOKEN_OP      = "OPERADOR"
 TOKEN_DELIM   = "DELIMITADOR"
 TOKEN_EOF     = "FIM_DE_ARQUIVO"
 
 # Palavras Reservadas da MiniLang
 KEYWORDS = {
-    "programa", "var", "inteiro", "booleano", "se", "senão",
+    "programa", "var", "inteiro", "booleano", "cadeia", "se", "senão",
     "enquanto", "escreva", "leia", "verdadeiro", "falso",
     "e", "ou", "não", "fim"
 }
+
 
 class Token:
     def __init__(self, type_, value, line, column):
@@ -50,7 +54,7 @@ class Lexer:
         return None
 
     def _advance(self):
-        """Avança o ponteiro e atualiza linha e coluna."""
+        """Avança o ponteiro e atualiza o rastreamento de linha e coluna."""
         ch = self._peek()
         if ch is not None:
             self.pos += 1
@@ -62,18 +66,18 @@ class Lexer:
         return ch
 
     def tokenize(self):
-        """Varre todo o texto e retorna a lista de tokens."""
+        """Varre o código-fonte e gera a lista de tokens."""
         tokens = []
 
         while self.pos < self.length:
             ch = self._peek()
 
-            # 1. Ignorar espaços em branco e quebras de linha
+            # 1. Espaços em branco e quebras de linha
             if ch.isspace():
                 self._advance()
                 continue
 
-            # 2. Ignorar Comentários (# até o fim da linha)
+            # 2. Comentários (# até o fim da linha)
             if ch == '#':
                 while self._peek() is not None and self._peek() != '\n':
                     self._advance()
@@ -82,18 +86,17 @@ class Lexer:
             start_line = self.line
             start_col = self.column
 
-            # 3. Delimitadores
+            # 3. Delimitadores (parênteses, chaves, ponto e vírgula, dois-pontos, vírgula, ponto final)
             if ch in '(){};:,.':
                 val = self._advance()
                 tokens.append(Token(TOKEN_DELIM, val, start_line, start_col))
                 continue
 
-            # 4. Operadores com Lookahead (=, ==, <, <=, >, >=, !=)
+            # 4. Operadores com Lookahead (=, ==, <, <=, >, >=, !=, +, -, *, /, %)
             if ch in '=<>!+-*/%':
                 val = self._advance()
                 next_ch = self._peek()
 
-                # Lookahead para operadores compostos
                 if val == '=' and next_ch == '=':
                     val += self._advance()
                 elif val == '<' and next_ch == '=':
@@ -103,13 +106,40 @@ class Lexer:
                 elif val == '!' and next_ch == '=':
                     val += self._advance()
                 elif val == '!':
-                    # '!' sozinho não é um operador válido na MiniLang
                     raise LexerError(f"Caractere inválido '{val}'. Esperado '!='.", start_line, start_col)
 
                 tokens.append(Token(TOKEN_OP, val, start_line, start_col))
                 continue
 
-            # 5. Identificadores e Palavras Reservadas
+            # 5. Cadeias de Caracteres / Strings ("...")
+            if ch == '"':
+                self._advance()  # Consumir aspas iniciais
+                val = ""
+                unclosed = False
+
+                while self._peek() is not None and self._peek() != '"':
+                    if self._peek() == '\n':
+                        unclosed = True
+                        break
+                    curr = self._advance()
+                    if curr == '\\' and self._peek() is not None:
+                        esc = self._advance()
+                        if esc == 'n': val += '\n'
+                        elif esc == 't': val += '\t'
+                        elif esc == '"': val += '"'
+                        elif esc == '\\': val += '\\'
+                        else: val += esc
+                    else:
+                        val += curr
+
+                if unclosed or self._peek() is None:
+                    raise LexerError("Cadeia de caracteres (string) não fechada com aspas.", start_line, start_col)
+
+                self._advance()  # Consumir aspas finais
+                tokens.append(Token(TOKEN_STRING, val, start_line, start_col))
+                continue
+
+            # 6. Identificadores e Palavras Reservadas
             if ch.isalpha() or ch == '_':
                 val = ""
                 while self._peek() is not None and (self._peek().isalnum() or self._peek() == '_'):
@@ -124,7 +154,7 @@ class Lexer:
                     tokens.append(Token(TOKEN_ID, val, start_line, start_col))
                 continue
 
-            # 6. Números Inteiros
+            # 7. Números Inteiros
             if ch.isdigit():
                 val = ""
                 while self._peek() is not None and self._peek().isdigit():
@@ -132,7 +162,7 @@ class Lexer:
                 tokens.append(Token(TOKEN_INT, int(val), start_line, start_col))
                 continue
 
-            # 7. Caractere não reconhecido -> Erro Léxico
+            # 8. Caractere não reconhecido -> Erro Léxico
             invalid_char = self._advance()
             raise LexerError(f"Caractere não reconhecido '{invalid_char}'", start_line, start_col)
 

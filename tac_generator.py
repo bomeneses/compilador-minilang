@@ -1,7 +1,13 @@
+# ==================================================
+# MÓDULO 5: GERADOR DE CÓDIGO DE TRÊS ENDEREÇOS (TAC)
+# ==================================================
+
 from ast_nodes import (
     ProgramNode, VarDeclNode, BlockNode, AssignNode, IfNode, WhileNode,
-    ReadNode, WriteNode, BinaryOpNode, UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode
+    ReadNode, WriteNode, BinaryOpNode, UnaryOpNode, VarNode,
+    IntLiteralNode, BoolLiteralNode, StringLiteralNode
 )
+
 
 class TACGenerator:
     """
@@ -100,6 +106,9 @@ class TACGenerator:
 
         elif isinstance(node, BoolLiteralNode):
             return "1" if node.value else "0"
+
+        elif isinstance(node, StringLiteralNode):
+            return f'"{node.value}"'
 
         elif isinstance(node, VarNode):
             return node.name

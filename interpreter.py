@@ -1,7 +1,13 @@
+# ==================================================
+# MÓDULO 6: INTERPRETADOR DIRETO DA AST
+# ==================================================
+
 from ast_nodes import (
     ProgramNode, VarDeclNode, BlockNode, AssignNode, IfNode, WhileNode,
-    ReadNode, WriteNode, BinaryOpNode, UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode
+    ReadNode, WriteNode, BinaryOpNode, UnaryOpNode, VarNode,
+    IntLiteralNode, BoolLiteralNode, StringLiteralNode
 )
+
 
 class InterpreterRuntimeError(Exception):
     def __init__(self, message, line=1, col=1):
@@ -26,7 +32,7 @@ class Interpreter:
             val = input(prompt)
             return val
         except EOFError:
-            return "0"
+            return ""
 
     def _default_output(self, val):
         print(f"[SAÍDA MINILANG]: {val}")
@@ -40,9 +46,17 @@ class Interpreter:
             return None
 
         if isinstance(node, ProgramNode):
-            # Inicializa variáveis com valores padrão (0 ou False)
+            # Inicializa variáveis com valores padrão (0 para inteiro, False para booleano, "" para cadeia)
             for decl in node.var_decls:
-                default_val = 0 if decl.var_type == "inteiro" else False
+                if decl.var_type == "inteiro":
+                    default_val = 0
+                elif decl.var_type == "booleano":
+                    default_val = False
+                elif decl.var_type == "cadeia":
+                    default_val = ""
+                else:
+                    default_val = None
+
                 for var_name in decl.vars:
                     self.env[var_name] = default_val
 
@@ -62,10 +76,11 @@ class Interpreter:
 
         elif isinstance(node, ReadNode):
             raw_val = self.input_func(f"Informe valor para '{node.var_name}': ")
-            # Tenta converter para inteiro ou booleano conforme o tipo registrado na memória
             current_val = self.env.get(node.var_name, 0)
             if isinstance(current_val, bool):
                 self.env[node.var_name] = raw_val.strip().lower() in ("verdadeiro", "true", "1")
+            elif isinstance(current_val, str):
+                self.env[node.var_name] = str(raw_val)
             else:
                 try:
                     self.env[node.var_name] = int(raw_val)
@@ -78,7 +93,6 @@ class Interpreter:
 
         elif isinstance(node, WriteNode):
             val = self._eval_expr(node.expr)
-            # Formata booleanos em português para corresponder à especificação MiniLang
             if isinstance(val, bool):
                 disp_val = "verdadeiro" if val else "falso"
             else:
@@ -111,6 +125,9 @@ class Interpreter:
         elif isinstance(node, BoolLiteralNode):
             return node.value
 
+        elif isinstance(node, StringLiteralNode):
+            return node.value
+
         elif isinstance(node, VarNode):
             if node.name not in self.env:
                 raise InterpreterRuntimeError(f"Variável '{node.name}' não inicializada.", node.line, node.col)
@@ -129,6 +146,8 @@ class Interpreter:
             op = node.op
 
             if op == '+':
+                if isinstance(left, str) or isinstance(right, str):
+                    return str(left) + str(right)
                 return left + right
             elif op == '-':
                 return left - right

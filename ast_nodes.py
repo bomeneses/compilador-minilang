@@ -1,9 +1,14 @@
+# ==================================================
+# NÓS DA ÁRVORE DE SINTAXE ABSTRATA (AST)
+# ==================================================
+
 class ASTNode:
     def __repr__(self):
         return self.__class__.__name__
 
+
 def format_ast(node, indent="", is_last=True):
-    """Retorna uma representação em árvore de texto formatada da AST."""
+    """Retorna uma representação gráfica em árvore de texto formatada da AST."""
     if node is None:
         return ""
 
@@ -73,6 +78,9 @@ def format_ast(node, indent="", is_last=True):
 
     elif isinstance(node, BoolLiteralNode):
         lines.append(f"{indent}{prefix}LiteralBooleano ({node.value})")
+
+    elif isinstance(node, StringLiteralNode):
+        lines.append(f'{indent}{prefix}LiteralCadeia ("{node.value}")')
 
     return "\n".join(lines)
 
@@ -160,6 +168,12 @@ class IntLiteralNode(ASTNode):
         self.col = col
 
 class BoolLiteralNode(ASTNode):
+    def __init__(self, value, line, col):
+        self.value = value
+        self.line = line
+        self.col = col
+
+class StringLiteralNode(ASTNode):
     def __init__(self, value, line, col):
         self.value = value
         self.line = line

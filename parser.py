@@ -1,12 +1,17 @@
+# ==================================================
+# MÓDULO 2: ANALISADOR SINTÁTICO (PARSER)
+# ==================================================
+
 from lexer import (
-    TOKEN_KEYWORD, TOKEN_ID, TOKEN_INT, TOKEN_BOOL,
+    TOKEN_KEYWORD, TOKEN_ID, TOKEN_INT, TOKEN_BOOL, TOKEN_STRING,
     TOKEN_OP, TOKEN_DELIM, TOKEN_EOF
 )
 from ast_nodes import (
     ProgramNode, VarDeclNode, BlockNode, AssignNode,
     IfNode, WhileNode, ReadNode, WriteNode, BinaryOpNode,
-    UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode
+    UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode, StringLiteralNode
 )
+
 
 class ParserError(Exception):
     def __init__(self, message, line, column):
@@ -84,11 +89,14 @@ class Parser:
         self._match(TOKEN_DELIM, ":")
 
         type_token = self._peek()
-        if type_token.type == TOKEN_KEYWORD and type_token.value in ("inteiro", "booleano"):
+        if type_token.type == TOKEN_KEYWORD and type_token.value in ("inteiro", "booleano", "cadeia"):
             self._advance()
             var_type = type_token.value
         else:
-            raise ParserError(f"Tipo inválido '{type_token.value}'. Esperado 'inteiro' ou 'booleano'.", type_token.line, type_token.column)
+            raise ParserError(
+                f"Tipo inválido '{type_token.value}'. Esperado 'inteiro', 'booleano' ou 'cadeia'.",
+                type_token.line, type_token.column
+            )
 
         self._match(TOKEN_DELIM, ";")
         return VarDeclNode(var_names, var_type, start_token.line, start_token.column)
@@ -110,27 +118,21 @@ class Parser:
         """Analisa um comando (se, enquanto, leia, escreva, atribuição ou bloco aninhado)."""
         token = self._peek()
 
-        # 1. Bloco aninhado { ... }
         if token.type == TOKEN_DELIM and token.value == "{":
             return self._parse_block()
 
-        # 2. Comando SE
         if token.type == TOKEN_KEYWORD and token.value == "se":
             return self._parse_if()
 
-        # 3. Comando ENQUANTO
         if token.type == TOKEN_KEYWORD and token.value == "enquanto":
             return self._parse_while()
 
-        # 4. Comando LEIA
         if token.type == TOKEN_KEYWORD and token.value == "leia":
             return self._parse_read()
 
-        # 5. Comando ESCREVA
         if token.type == TOKEN_KEYWORD and token.value == "escreva":
             return self._parse_write()
 
-        # 6. Atribuição: <id> = <expr> ;
         if token.type == TOKEN_ID:
             return self._parse_assign()
 
@@ -231,7 +233,7 @@ class Parser:
         return node
 
     def _parse_additive_expr(self):
-        """Nível 4: Adição e Subtração (+, -)"""
+        """Nível 4: Adição e Subtração (+, -) e Concatenação"""
         node = self._parse_multiplicative_expr()
 
         while self._peek().type == TOKEN_OP and self._peek().value in ("+", "-"):
@@ -265,7 +267,7 @@ class Parser:
         return self._parse_primary_expr()
 
     def _parse_primary_expr(self):
-        """Nível 7: Fatores Primários (Variável, Literais e Expressões entre Parênteses)"""
+        """Nível 7: Fatores Primários (Variável, Literais Inteiros, Booleanos, Cadeias e Expressões entre Parênteses)"""
         token = self._peek()
 
         if token.type == TOKEN_INT:
@@ -276,6 +278,10 @@ class Parser:
             self._advance()
             bool_val = (token.value == "verdadeiro")
             return BoolLiteralNode(bool_val, token.line, token.column)
+
+        if token.type == TOKEN_STRING:
+            self._advance()
+            return StringLiteralNode(token.value, token.line, token.column)
 
         if token.type == TOKEN_ID:
             self._advance()

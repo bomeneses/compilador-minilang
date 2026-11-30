@@ -1,7 +1,11 @@
+# ==================================================
+# MÓDULO 3A: TABELA DE SÍMBOLOS COM ESCOPOS ANINHADOS
+# ==================================================
+
 class Symbol:
     def __init__(self, name, var_type, scope_level, line, col):
         self.name = name
-        self.var_type = var_type  # "inteiro" ou "booleano"
+        self.var_type = var_type  # "inteiro", "booleano" ou "cadeia"
         self.scope_level = scope_level
         self.line = line
         self.col = col
@@ -13,10 +17,10 @@ class Symbol:
 
 class SymbolTable:
     def __init__(self):
-        # Lista de dicionários representando cada escopo (da raiz para os blocos mais internos)
+        # Pilha de escopos (dicionários) da raiz aos escopos mais internos
         self.scopes = [{}]
         self.scope_level = 0
-        # Registro histórico de todos os símbolos para inspeção final
+        # Registro completo de todos os símbolos declarados
         self.all_symbols = []
 
     def enter_scope(self):
@@ -25,13 +29,13 @@ class SymbolTable:
         self.scopes.append({})
 
     def exit_scope(self):
-        """Fecha o escopo atual."""
+        """Fecha o escopo atual (desempilha)."""
         if len(self.scopes) > 1:
             self.scopes.pop()
             self.scope_level -= 1
 
     def define(self, name, var_type, line, col):
-        """Define uma variável no escopo atual. Retorna True se criada com sucesso, False se já existir no mesmo escopo."""
+        """Define uma variável no escopo atual. Retorna True se criada, False se redeclarada no mesmo escopo."""
         current_scope = self.scopes[-1]
         if name in current_scope:
             return False  # Erro de redeclaração no mesmo escopo
@@ -42,14 +46,14 @@ class SymbolTable:
         return True
 
     def lookup(self, name):
-        """Procura uma variável do escopo mais interno ao mais externo (global)."""
+        """Busca uma variável do escopo mais interno ao mais externo (global)."""
         for scope in reversed(self.scopes):
             if name in scope:
                 return scope[name]
         return None
 
     def format_table(self):
-        """Gera uma exibição formatada de todos os símbolos declarados."""
+        """Gera uma exibição formatada da Tabela de Símbolos."""
         if not self.all_symbols:
             return "Tabela de Símbolos vazia."
 

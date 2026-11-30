@@ -1,15 +1,21 @@
+# ==================================================
+# MÓDULO 4: OTIMIZADOR DE AST
+# ==================================================
+
 from ast_nodes import (
     ProgramNode, VarDeclNode, BlockNode, AssignNode, IfNode, WhileNode,
-    ReadNode, WriteNode, BinaryOpNode, UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode
+    ReadNode, WriteNode, BinaryOpNode, UnaryOpNode, VarNode,
+    IntLiteralNode, BoolLiteralNode, StringLiteralNode
 )
+
 
 class ASTOptimizer:
     """
     Otimizador de AST para MiniLang.
     Aplica técnicas de:
-    - Constant Folding (Dobramento de Constantes)
+    - Constant Folding (Dobramento de Constantes para inteiros, booleanos e cadeias)
     - Simplificações Algébricas (ex: x + 0 -> x, x * 0 -> 0)
-    - Eliminação de Código Morto em condicionais com constantes (ex: se (falso) { ... })
+    - Eliminação de Código Morto em condicionais estáticas (ex: se (falso) { ... })
     """
     def __init__(self):
         self.optimizations_count = 0
@@ -51,7 +57,7 @@ class ASTOptimizer:
             if node.else_branch:
                 node.else_branch = self.optimize(node.else_branch)
 
-            # Eliminação de código morto se a condição for constante
+            # Eliminação de código morto se a condição for uma constante booleana
             if isinstance(node.condition, BoolLiteralNode):
                 self.optimizations_count += 1
                 if node.condition.value is True:
@@ -78,7 +84,7 @@ class ASTOptimizer:
                 self.optimizations_count += 1
                 return IntLiteralNode(-node.operand.value, node.line, node.col)
 
-            if node.op == 'não' and isinstance(node.operand, BoolLiteralNode):
+            if node.op in ('não', '!') and isinstance(node.operand, BoolLiteralNode):
                 self.optimizations_count += 1
                 return BoolLiteralNode(not node.operand.value, node.line, node.col)
 
@@ -92,7 +98,21 @@ class ASTOptimizer:
 
             op = node.op
 
-            # 1. Constant Folding com dois inteiros
+            # 1. Constant Folding para Cadeias (String Concatenation)
+            if op == '+':
+                if isinstance(left, StringLiteralNode) and isinstance(right, StringLiteralNode):
+                    self.optimizations_count += 1
+                    return StringLiteralNode(left.value + right.value, node.line, node.col)
+
+                if isinstance(left, StringLiteralNode) and isinstance(right, IntLiteralNode):
+                    self.optimizations_count += 1
+                    return StringLiteralNode(left.value + str(right.value), node.line, node.col)
+
+                if isinstance(left, IntLiteralNode) and isinstance(right, StringLiteralNode):
+                    self.optimizations_count += 1
+                    return StringLiteralNode(str(left.value) + right.value, node.line, node.col)
+
+            # 2. Constant Folding com dois inteiros
             if isinstance(left, IntLiteralNode) and isinstance(right, IntLiteralNode):
                 self.optimizations_count += 1
                 v1, v2 = left.value, right.value
@@ -119,7 +139,7 @@ class ASTOptimizer:
                 elif op == '>=':
                     return BoolLiteralNode(v1 >= v2, node.line, node.col)
 
-            # 2. Constant Folding com dois booleanos
+            # 3. Constant Folding com dois booleanos
             if isinstance(left, BoolLiteralNode) and isinstance(right, BoolLiteralNode):
                 self.optimizations_count += 1
                 b1, b2 = left.value, right.value
@@ -132,7 +152,7 @@ class ASTOptimizer:
                 elif op == '!=':
                     return BoolLiteralNode(b1 != b2, node.line, node.col)
 
-            # 3. Simplificações Algébricas para Operações Neutras / Nulas (Inteiros)
+            # 4. Simplificações Algébricas (Inteiros)
             if op == '+':
                 if isinstance(right, IntLiteralNode) and right.value == 0:
                     self.optimizations_count += 1
@@ -157,7 +177,7 @@ class ASTOptimizer:
                         self.optimizations_count += 1
                         return IntLiteralNode(0, node.line, node.col)
 
-            # 4. Simplificações Lógicas
+            # 5. Simplificações Lógicas
             elif op == 'e':
                 if isinstance(left, BoolLiteralNode):
                     if left.value is True:

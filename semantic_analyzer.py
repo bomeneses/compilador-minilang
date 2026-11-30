@@ -1,9 +1,14 @@
+# ==================================================
+# MÓDULO 3B: ANALISADOR SEMÂNTICO
+# ==================================================
+
 from symbol_table import SymbolTable
 from ast_nodes import (
     ProgramNode, VarDeclNode, BlockNode, AssignNode,
     IfNode, WhileNode, ReadNode, WriteNode,
-    BinaryOpNode, UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode
+    BinaryOpNode, UnaryOpNode, VarNode, IntLiteralNode, BoolLiteralNode, StringLiteralNode
 )
+
 
 class SemanticError(Exception):
     def __init__(self, message, line, col):
@@ -37,11 +42,8 @@ class SemanticAnalyzer:
     # --- VISITA AOS NÓS DA AST ---
 
     def visit_ProgramNode(self, node):
-        # Visita todas as declarações de variáveis globais
         for var_decl in node.var_decls:
             self.visit(var_decl)
-
-        # Visita o bloco principal do programa
         if node.body:
             self.visit(node.body)
 
@@ -61,7 +63,6 @@ class SemanticAnalyzer:
         self.symbol_table.exit_scope()
 
     def visit_AssignNode(self, node):
-        # 1. Verificar se a variável de destino existe
         sym = self.symbol_table.lookup(node.var_name)
         if not sym:
             raise SemanticError(
@@ -69,7 +70,6 @@ class SemanticAnalyzer:
                 node.line, node.col
             )
 
-        # 2. Visitar a expressão e checar compatibilidade de tipos
         expr_type = self.visit(node.expr)
         if expr_type != sym.var_type:
             raise SemanticError(
@@ -78,7 +78,6 @@ class SemanticAnalyzer:
                 node.line, node.col
             )
 
-        # Marcar variável como inicializada
         sym.is_initialized = True
 
     def visit_IfNode(self, node):
@@ -120,8 +119,23 @@ class SemanticAnalyzer:
         right_type = self.visit(node.right)
         op = node.op
 
-        # Operadores Aritméticos (+, -, *, /, %)
-        if op in ('+', '-', '*', '/', '%'):
+        # Adição e Concatenação (+)
+        if op == '+':
+            if left_type == "inteiro" and right_type == "inteiro":
+                node.inferred_type = "inteiro"
+                return "inteiro"
+            elif left_type == "cadeia" or right_type == "cadeia":
+                node.inferred_type = "cadeia"
+                return "cadeia"
+            else:
+                raise SemanticError(
+                    f"Operador '+' exige operandos numéricos ('inteiro') ou texto ('cadeia'), "
+                    f"mas obteve '{left_type}' e '{right_type}'.",
+                    node.line, node.col
+                )
+
+        # Demais Operadores Aritméticos (-, *, /, %)
+        elif op in ('-', '*', '/', '%'):
             if left_type != "inteiro" or right_type != "inteiro":
                 raise SemanticError(
                     f"Operador aritmético '{op}' exige operandos do tipo 'inteiro', "
@@ -209,3 +223,7 @@ class SemanticAnalyzer:
     def visit_BoolLiteralNode(self, node):
         node.inferred_type = "booleano"
         return "booleano"
+
+    def visit_StringLiteralNode(self, node):
+        node.inferred_type = "cadeia"
+        return "cadeia"
